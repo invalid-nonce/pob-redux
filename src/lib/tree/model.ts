@@ -260,7 +260,8 @@ function targetSizePoe1(rn: RawNode, kind: NodeKind): { base: number; overlay: n
   }
 }
 
-const POE1_OVERLAY: Record<string, NodeOverlay> = {
+/** PoE1 trees and PoE2's 0_1 to 0_3 have no `nodeOverlay` in tree.json. */
+const DEFAULT_OVERLAY: Record<string, NodeOverlay> = {
   Normal: { alloc: "PSSkillFrameActive", path: "PSSkillFrameHighlighted", unalloc: "PSSkillFrame" },
   Notable: { alloc: "NotableFrameAllocated", path: "NotableFrameCanAllocate", unalloc: "NotableFrameUnallocated" },
   Keystone: { alloc: "KeystoneFrameAllocated", path: "KeystoneFrameCanAllocate", unalloc: "KeystoneFrameUnallocated" },
@@ -297,7 +298,7 @@ function poe1Overlay(rn: RawNode, kind: NodeKind, bloodline?: Set<string>): Node
   if (kind === "notable" && rn.isBlighted) return POE1_BLIGHTED;
   if (kind === "socket" && rn.expansionJewel) return POE1_SOCKET_ALT;
   const key = kind === "normal" ? "Normal" : kind === "notable" ? "Notable" : kind === "keystone" ? "Keystone" : kind === "socket" ? "Socket" : null;
-  return key ? POE1_OVERLAY[key] : null;
+  return key ? DEFAULT_OVERLAY[key] : null;
 }
 
 /**
@@ -308,7 +309,6 @@ function poe1Overlay(rn: RawNode, kind: NodeKind, bloodline?: Set<string>): Node
 function normalisePoe1(raw: RawTree) {
   raw.poe1 = true;
   raw.constants.orbitAnglesByOrbit = raw.constants.skillsPerOrbit.map(orbitAnglesFor);
-  raw.nodeOverlay = POE1_OVERLAY;
   for (const g of Object.values(raw.groups)) {
     if (g) g.nodes = g.nodes.map(Number);
   }
@@ -396,6 +396,7 @@ function edgeBox(a: TNode, b: TNode, arc: Arc | null): TEdge["box"] {
 
 export function parseTree(version: string, json: string): TreeModel {
   const raw = JSON.parse(json) as RawTree;
+  raw.nodeOverlay ??= DEFAULT_OVERLAY;
   if (!raw.constants.orbitAnglesByOrbit) normalisePoe1(raw);
   const poe1 = raw.poe1 === true;
   const { orbitRadii, orbitAnglesByOrbit } = raw.constants;
